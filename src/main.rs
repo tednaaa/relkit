@@ -1,6 +1,7 @@
 mod changelog;
 mod date;
 mod forge;
+mod formula;
 mod git;
 mod manifest;
 mod version;
@@ -18,6 +19,7 @@ use cliclack::{confirm, intro, log, note, outro, outro_cancel, select};
 
 use crate::changelog::Commit;
 use crate::forge::Remote;
+use crate::formula::Formula;
 use crate::manifest::Manifests;
 use crate::version::{Bump, Version};
 
@@ -74,9 +76,12 @@ fn release(with_description: bool) -> Result<()> {
 	let versioning = manifest::discover(&directory).map_or(Versioning::Tags, Versioning::Manifests);
 	let changelog_path = directory.join(changelog::PATH);
 	let current = versioning.current_version()?;
+	let formulas = formula::discover(&directory);
+	formulas.iter().try_for_each(Formula::ensure_pinnable)?;
 
 	announce_version(&versioning, current)?;
 	announce_remote(&remote_url, remote.as_ref())?;
+	announce_formulas(&formulas)?;
 
 	let mut touched = versioning.release_files();
 	touched.push(changelog_path.clone());
@@ -105,6 +110,9 @@ fn release(with_description: bool) -> Result<()> {
 	git::tag(&tag, &format!("{RELEASE_COMMIT_PREFIX}{version}"))?;
 	log::step(format!("Tagged {tag}."))?;
 
+	pin_formulas(&formulas, &tag, version)
+		.with_context(|| format!("{tag} and its release commit are local only — fix the formula, commit and push"))?;
+
 	git::push()?;
 	outro(format!("Released {tag}."))?;
 
@@ -127,6 +135,35 @@ fn announce_remote(url: &str, remote: Option<&Remote>) -> Result<()> {
 	}
 
 	Ok(())
+}
+
+fn announce_formulas(formulas: &[Formula]) -> Result<()> {
+	if !formulas.is_empty() {
+		log::info(format!("{} will be pinned to the release tag in a follow-up commit.", formula_names(formulas)))?;
+	}
+
+	Ok(())
+}
+
+fn pin_formulas(formulas: &[Formula], tag: &str, version: Version) -> Result<()> {
+	if formulas.is_empty() {
+		return Ok(());
+	}
+
+	let revision = git::head_revision()?;
+	formulas.iter().try_for_each(|formula| formula.pin(tag, &revision))?;
+
+	let paths: Vec<_> = formulas.iter().map(Formula::path).collect();
+	let message = format!("{RELEASE_COMMIT_PREFIX}{version} formula");
+	git::add(&paths)?;
+	git::commit(&message, &paths)?;
+	log::success(format!("Pinned {} to {tag} in {message}.", formula_names(formulas)))?;
+
+	Ok(())
+}
+
+fn formula_names(formulas: &[Formula]) -> String {
+	formulas.iter().map(Formula::name).collect::<Vec<_>>().join(", ")
 }
 
 fn pick_version(current: Version) -> Result<Version> {

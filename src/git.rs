@@ -116,6 +116,10 @@ pub fn tag(name: &str, message: &str) -> Result<()> {
 	Ok(())
 }
 
+pub fn head_revision() -> Result<String> {
+	run(&["rev-parse", "HEAD"])
+}
+
 pub fn push() -> Result<()> {
 	run(&["push", "--follow-tags"])?;
 
