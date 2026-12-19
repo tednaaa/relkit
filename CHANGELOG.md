@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0 (2026-12-19)
+
+- feat(release): pin Homebrew formulas [`0a896a95`](https://github.com/tednaaa/relkit/commit/0a896a95662dae6c690ed7205f61e60cbd4eab9c)
+
 ## v0.6.0 (2026-10-18)
 
 - feat(cli): add --with-description flag [`df92157e`](https://github.com/tednaaa/relkit/commit/df92157e6eda5bca754c3cf83c8a96266ee68f5e)
@@ -45,4 +49,3 @@
 - draft implementation [`726b0476`](https://github.com/tednaaa/relkit/commit/726b0476d8564a218cb574a390827285b345b3be)
 - init [`dde6ef86`](https://github.com/tednaaa/relkit/commit/dde6ef86b9b2652f97d5fc0beabf621ebb62350a)
 - add license [`cd7989d3`](https://github.com/tednaaa/relkit/commit/cd7989d397e579aa01a7a8386f334ce638134a04)
-
